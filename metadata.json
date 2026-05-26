@@ -1,0 +1,11 @@
+{
+  "name": "Remix: PO Shalom",
+  "description": "Ferramenta abrangente para gestão de orçamentos de eventos, acompanhamento de despesas e receitas, e comparação com dados de anos anteriores.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

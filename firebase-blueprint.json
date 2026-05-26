@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "Regional": {
+      "title": "Regional",
+      "description": "A regional containing multiple missions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "accessCode": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "Mission": {
+      "title": "Mission",
+      "description": "A mission containing multiple sectors",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "regionalId": { "type": "string" },
+        "name": { "type": "string" },
+        "accessCode": { "type": "string" }
+      },
+      "required": ["id", "regionalId", "name"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and permissions",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "regional_coordinator", "mission_coordinator", "sector_coordinator", "user"] },
+        "regionalId": { "type": "string" },
+        "missionId": { "type": "string" },
+        "allowedSectors": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Sector": {
+      "title": "Sector",
+      "description": "A business sector (e.g., Livraria, Economato)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "missionId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "accessCode": { "type": "string" }
+      },
+      "required": ["id", "missionId", "name"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "An event or budget project within a sector",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sectorId": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "year": { "type": "number" },
+        "type": { "type": "string", "enum": ["Evento", "Setor"] },
+        "items": { "type": "array" }
+      },
+      "required": ["id", "sectorId", "name", "year"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A financial transaction within a sector",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sectorId": { "type": "string" },
+        "date": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["entrada", "saída"] },
+        "account": { "type": "string", "enum": ["Banco", "Dinheiro"] },
+        "receiptUrl": { "type": "string" },
+        "eventId": { "type": "string" }
+      },
+      "required": ["id", "sectorId", "date", "description", "amount", "type", "account"]
+    },
+    "AccessCode": {
+      "title": "AccessCode",
+      "description": "Access codes for joining regionals, missions or sectors",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["regional", "mission", "sector"] },
+        "targetId": { "type": "string" },
+        "usageLimit": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "type", "targetId", "usageLimit", "usedCount"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/regionals/{regionalId}": {
+      "schema": "Regional",
+      "description": "Regionals"
+    },
+    "/missions/{missionId}": {
+      "schema": "Mission",
+      "description": "Missions"
+    },
+    "/sectors/{sectorId}": {
+      "schema": "Sector",
+      "description": "Sectors"
+    },
+    "/codes/{codeId}": {
+      "schema": "AccessCode",
+      "description": "Access codes"
+    },
+    "/sectors/{sectorId}/events/{eventId}": {
+      "schema": "Event",
+      "description": "Events within a sector"
+    },
+    "/sectors/{sectorId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Transactions within a sector"
+    }
+  }
+}

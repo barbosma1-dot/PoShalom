@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - role: string (admin, user) (required)
+    //   - allowedSectors: list of strings (optional)
+    //
+    // Collection: sectors
+    // Document ID: {sectorId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - description: string (optional)
+    //
+    // Collection: sectors/{sectorId}/events
+    // Document ID: {eventId}
+    // Fields:
+    //   - id: string (required)
+    //   - sectorId: string (required)
+    //   - name: string (required)
+    //   - year: number (required)
+    //   - items: list (required)
+    //
+    // Collection: sectors/{sectorId}/transactions
+    // Document ID: {transactionId}
+    // Fields:
+    //   - id: string (required)
+    //   - sectorId: string (required)
+    //   - amount: number (required)
+    //   - type: string (entrada, saída) (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isEmailAdmin() {
+      return isAuthenticated() && 
+        (
+          request.auth.token.email == "barbosma3@gmail.com"
+        );
+    }
+
+    function hasAdminRole() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
+    }
+
+    function isFullAdmin() {
+      return isEmailAdmin() || hasAdminRole();
+    }
+
+    function isAdmin() {
+      return isEmailAdmin(); // Fast path for lists
+    }
+
+    function isRegionalCoord(regionalId) {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'regional_coordinator' &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.regionalId == regionalId;
+    }
+
+    function isMissionCoord(missionId) {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             exists(/databases/$(database)/documents/missions/$(missionId)) &&
+             (
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'mission_coordinator' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.missionId == missionId) ||
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'regional_coordinator' && get(/databases/$(database)/documents/missions/$(missionId)).data.regionalId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.regionalId)
+             );
+    }
+
+    function isSectorCoord(sectorId) {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             exists(/databases/$(database)/documents/sectors/$(sectorId)) &&
+             (
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'sector_coordinator' && 'allowedSectors' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && sectorId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.allowedSectors) ||
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'mission_coordinator' && get(/databases/$(database)/documents/sectors/$(sectorId)).data.missionId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.missionId) ||
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'regional_coordinator' && exists(/databases/$(database)/documents/missions/$(get(/databases/$(database)/documents/sectors/$(sectorId)).data.missionId)) && get(/databases/$(database)/documents/missions/$(get(/databases/$(database)/documents/sectors/$(sectorId)).data.missionId)).data.regionalId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.regionalId)
+             );
+    }
+
+    function isSectorUser(sectorId) {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             ('allowedSectors' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && sectorId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.allowedSectors);
+    }
+
+    function canReadSector(sectorId, missionId) {
+      return isAdmin() || isMissionCoord(missionId) || isSectorCoord(sectorId) || isSectorUser(sectorId);
+    }
+
+    function canWriteSector(sectorId, missionId) {
+      return isAdmin() || isMissionCoord(missionId) || isSectorCoord(sectorId);
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['admin', 'regional_coordinator', 'mission_coordinator', 'sector_coordinator', 'user'];
+    }
+
+    function isValidSector(data) {
+      return data.keys().hasAll(['id', 'name', 'missionId']) &&
+             data.id is string &&
+             data.name is string &&
+             data.name.size() > 0 && data.name.size() < 100;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isAuthenticated() && (request.auth.uid == userId || isEmailAdmin() || hasAdminRole());
+      allow list: if isFullAdmin();
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isFullAdmin()) && isValidUser(request.resource.data);
+      allow update: if isAuthenticated() && (request.auth.uid == userId || isFullAdmin() || isRegionalCoord(resource.data.get('regionalId', ''))) && isValidUser(request.resource.data);
+    }
+
+    match /regionals/{regionalId} {
+      allow read: if isAuthenticated();
+      allow write: if isFullAdmin();
+    }
+
+    match /missions/{missionId} {
+      allow read: if isAuthenticated();
+      allow write: if isFullAdmin() || isRegionalCoord(resource.data.regionalId);
+    }
+
+    match /codes/{codeId} {
+      allow read: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount']) &&
+                      request.resource.data.usedCount == resource.data.usedCount + 1;
+      allow write: if isFullAdmin() || 
+                    (request.resource.data.type == 'mission' && isRegionalCoord(get(/databases/$(database)/documents/missions/$(request.resource.data.targetId)).data.regionalId)) ||
+                    (request.resource.data.type == 'sector' && isMissionCoord(get(/databases/$(database)/documents/sectors/$(request.resource.data.targetId)).data.missionId));
+    }
+
+    match /sectors/{sectorId} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow write: if isFullAdmin() || isMissionCoord(resource.data.get('missionId', ''));
+
+      match /events/{eventId} {
+        allow read: if isFullAdmin() || (exists(/databases/$(database)/documents/sectors/$(sectorId)) && canReadSector(sectorId, get(/databases/$(database)/documents/sectors/$(sectorId)).data.get('missionId', '')));
+        allow write: if isFullAdmin() || (exists(/databases/$(database)/documents/sectors/$(sectorId)) && canWriteSector(sectorId, get(/databases/$(database)/documents/sectors/$(sectorId)).data.get('missionId', '')));
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if isFullAdmin() || (exists(/databases/$(database)/documents/sectors/$(sectorId)) && canReadSector(sectorId, get(/databases/$(database)/documents/sectors/$(sectorId)).data.get('missionId', '')));
+        allow write: if isFullAdmin() || (exists(/databases/$(database)/documents/sectors/$(sectorId)) && canWriteSector(sectorId, get(/databases/$(database)/documents/sectors/$(sectorId)).data.get('missionId', '')));
+      }
+    }
+
+    // ===============================================================
+    // Collection Group Rules (Consolidated Views)
+    // ===============================================================
+    
+    match /{path=**}/events/{eventId} {
+      allow list: if isFullAdmin() || (resource != null && canReadSector(resource.data.sectorId, get(/databases/$(database)/documents/sectors/$(resource.data.sectorId)).data.get('missionId', '')));
+    }
+
+    match /{path=**}/transactions/{transactionId} {
+      allow list: if isFullAdmin() || (resource != null && canReadSector(resource.data.sectorId, get(/databases/$(database)/documents/sectors/$(resource.data.sectorId)).data.get('missionId', '')));
+    }
+  }
+}

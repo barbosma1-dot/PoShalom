@@ -22,7 +22,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_EMAILS = ["barbosma3@gmail.com"];
+const ADMIN_EMAILS = ["barbosma3@gmail.com", "barbosma1@gmail.com"];
 
 function extractSSOTokens() {
   if (typeof window === 'undefined') return null;

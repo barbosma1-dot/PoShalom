@@ -24,6 +24,58 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const ADMIN_EMAILS = ["barbosma3@gmail.com"];
 
+function extractSSOTokens() {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash.substring(1);
+  const query = window.location.search.substring(1);
+  
+  const parseParams = (str: string) => {
+    const params = new URLSearchParams(str);
+    const access_token = params.get('access_token');
+    const refresh_token = params.get('refresh_token');
+    return { access_token, refresh_token };
+  };
+
+  const hashParams = parseParams(hash);
+  if (hashParams.access_token && hashParams.refresh_token) {
+    return hashParams;
+  }
+
+  const queryParams = parseParams(query);
+  if (queryParams.access_token && queryParams.refresh_token) {
+    return queryParams;
+  }
+
+  return null;
+}
+
+function cleanURLTokens() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  
+  if (url.searchParams.has('access_token')) {
+    url.searchParams.delete('access_token');
+  }
+  if (url.searchParams.has('refresh_token')) {
+    url.searchParams.delete('refresh_token');
+  }
+  
+  if (url.hash) {
+    const hashStr = url.hash.substring(1);
+    const hashParams = new URLSearchParams(hashStr);
+    if (hashParams.has('access_token')) {
+      hashParams.delete('access_token');
+    }
+    if (hashParams.has('refresh_token')) {
+      hashParams.delete('refresh_token');
+    }
+    const newHash = hashParams.toString();
+    url.hash = newHash ? `#${newHash}` : '';
+  }
+
+  window.history.replaceState({}, document.title, url.toString());
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -42,29 +94,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Initial session check
-    if (isConfigured) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          fetchProfile(session.user.id);
+    const handleSSOAndSessionCheck = async () => {
+      try {
+        const tokens = extractSSOTokens();
+        if (tokens?.access_token && tokens?.refresh_token) {
+          console.log("SSO: Detectados tokens de SSO. Autenticando...");
+          const { data, error } = await supabase.auth.setSession({
+            access_token: tokens.access_token,
+            refresh_token: tokens.refresh_token
+          });
+          
+          if (error) {
+            throw error;
+          }
+          
+          cleanURLTokens();
+          console.log("SSO: Autenticado com sucesso via SSO.");
+          if (data.session?.user) {
+            userRef.current = data.session.user;
+            setUser(data.session.user);
+            await fetchProfile(data.session.user.id);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("SSO: Falha ao autenticar via SSO:", err);
+        cleanURLTokens(); // Limpa mesmo se falhar para não expor os tokens
+      }
+
+      // Se não houver SSO ou falhar, verifica a sessão normal
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const currentUser = session?.user ?? null;
+        userRef.current = currentUser;
+        setUser(currentUser);
+        if (currentUser) {
+          await fetchProfile(currentUser.id);
         } else {
           setLoading(false);
           setIsAuthReady(true);
         }
-      }).catch((err) => {
+      } catch (err) {
         console.error("Erro na sessão inicial:", err);
         setLoading(false);
         setIsAuthReady(true);
-      });
-    } else {
-      setLoading(false);
-      setIsAuthReady(true);
-    }
+      }
+    };
+
+    handleSSOAndSessionCheck();
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       const currentUser = session?.user ?? null;
+      userRef.current = currentUser;
       setUser(currentUser);
       
       if (currentUser) {

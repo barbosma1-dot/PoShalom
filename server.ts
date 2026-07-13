@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
+import { createClient } from "@supabase/supabase-js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -270,6 +271,161 @@ app.post("/api/gemini/analyze-document", async (req, res) => {
   } catch (error: any) {
     console.error("Erro na rota analyze-document:", error);
     res.status(500).json({ error: error.message || "Erro interno ao analisar documento com IA." });
+  }
+});
+
+// Endpoint do Relatório de Resumo de Eventos por Missão (Pilar 1 "Financeiro" IIEE)
+app.get("/api/reports/summary", async (req, res) => {
+  const authHeader = req.headers["authorization"];
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Missing or invalid Authorization header." });
+  }
+
+  const token = authHeader.substring(7);
+  if (!serviceRoleKey || token !== serviceRoleKey) {
+    return res.status(403).json({ error: "Unauthorized" });
+  }
+
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  if (!supabaseUrl) {
+    return res.status(500).json({ error: "Supabase connection is not configured on the server." });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+  try {
+    const { data: regionals, error: regionalsError } = await supabase.from("regionals").select("id, name");
+    if (regionalsError) throw regionalsError;
+
+    const { data: missions, error: missionsError } = await supabase.from("missions").select("id, regional_id, name");
+    if (missionsError) throw missionsError;
+
+    const { data: sectors, error: sectorsError } = await supabase.from("sectors").select("id, mission_id, name");
+    if (sectorsError) throw sectorsError;
+
+    const { data: events, error: eventsError } = await supabase.from("events").select("id, sector_id, name, items, type");
+    if (eventsError) throw eventsError;
+
+    const regionalsMap = new Map(regionals?.map(r => [r.id, r.name]) || []);
+    const sectorsMap = new Map(sectors?.map(s => [s.id, s.mission_id]) || []);
+
+    const missionStats: Record<string, {
+      mission_id: string;
+      mission_name: string;
+      regional_id: string;
+      regional_name: string;
+      
+      group_by_category: Record<string, {
+        type: string;
+        category: string;
+        plannedAmount: number;
+        actualAmount: number;
+      }>;
+
+      revenue_planned: number;
+      revenue_actual: number;
+      expense_planned: number;
+      expense_actual: number;
+
+      financial_result: number;
+      financial_result_pct: number;
+
+      total_planned: number;
+      total_to_realize: number;
+      total_actual: number;
+    }> = {};
+
+    for (const m of missions || []) {
+      missionStats[m.id] = {
+        mission_id: m.id,
+        mission_name: m.name,
+        regional_id: m.regional_id,
+        regional_name: regionalsMap.get(m.regional_id) || "Desconhecido",
+        group_by_category: {},
+        revenue_planned: 0,
+        revenue_actual: 0,
+        expense_planned: 0,
+        expense_actual: 0,
+        financial_result: 0,
+        financial_result_pct: 0,
+        total_planned: 0,
+        total_actual: 0,
+        total_to_realize: 0
+      };
+    }
+
+    for (const event of events || []) {
+      const missionId = sectorsMap.get(event.sector_id);
+      if (!missionId) continue;
+
+      const stats = missionStats[missionId];
+      if (!stats) continue;
+
+      const items = Array.isArray(event.items) ? event.items : [];
+      for (const item of items) {
+        const type = item.type;
+        const category = item.category || "outros";
+        const planned = Number(item.plannedAmount) || 0;
+        const actual = Number(item.actualAmount) || 0;
+
+        const groupKey = `${type}:${category}`;
+        if (!stats.group_by_category[groupKey]) {
+          stats.group_by_category[groupKey] = {
+            type,
+            category,
+            plannedAmount: 0,
+            actualAmount: 0
+          };
+        }
+        stats.group_by_category[groupKey].plannedAmount += planned;
+        stats.group_by_category[groupKey].actualAmount += actual;
+
+        if (type === "revenue") {
+          stats.revenue_planned += planned;
+          stats.revenue_actual += actual;
+        } else if (type === "expense") {
+          stats.expense_planned += planned;
+          stats.expense_actual += actual;
+        }
+
+        stats.total_planned += planned;
+        stats.total_actual += actual;
+      }
+    }
+
+    const result = Object.values(missionStats).map(stats => {
+      const financial_result = stats.revenue_actual - stats.expense_actual;
+      const financial_result_pct = stats.revenue_actual > 0 
+        ? (financial_result / stats.revenue_actual) * 100 
+        : 0;
+
+      const total_to_realize = stats.total_planned - stats.total_actual;
+      const aggregates = Object.values(stats.group_by_category);
+
+      return {
+        mission_id: stats.mission_id,
+        mission_name: stats.mission_name,
+        regional_id: stats.regional_id,
+        regional_name: stats.regional_name,
+        aggregates,
+        revenue_planned: stats.revenue_planned,
+        revenue_actual: stats.revenue_actual,
+        expense_planned: stats.expense_planned,
+        expense_actual: stats.expense_actual,
+        financial_result,
+        financial_result_pct: parseFloat(financial_result_pct.toFixed(2)),
+        total_planned: stats.total_planned,
+        total_actual: stats.total_actual,
+        total_to_realize
+      };
+    });
+
+    res.json({ missions: result });
+
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || "Erro ao processar resumo do relatório." });
   }
 });
 

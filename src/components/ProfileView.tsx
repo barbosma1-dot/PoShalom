@@ -1,174 +1,142 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Building2, Camera, Loader2, Mail, Save, Shield, User } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useAuth } from '../AuthContext';
 import { supabase } from '../lib/supabase';
-import { User, Phone, Mail, Camera, Save, Loader2, Shield, Building2 } from 'lucide-react';
-import { motion } from 'motion/react';
+
+type Feedback = { type: 'success' | 'error'; message: string } | null;
+
+const roleLabels: Record<string, string> = {
+  admin: 'Administrador Global',
+  regional_coordinator: 'Coordenador Regional',
+  mission_coordinator: 'Coordenador de Missão',
+  sector_coordinator: 'Coordenador de Setor',
+  user: 'Usuário',
+};
 
 export default function ProfileView() {
   const { user, profile } = useAuth();
-  const [isSaving, setIsSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    displayName: profile?.displayName || '',
-    phoneNumber: profile?.phoneNumber || '',
-    photoURL: profile?.photoURL || '',
-    jobTitle: (profile as any)?.jobTitle || ''
-  });
+  const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
+  const [photoURL, setPhotoURL] = useState(profile?.photoURL ?? '');
   const [showPhotoInput, setShowPhotoInput] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    setDisplayName(profile?.displayName ?? '');
+    setPhotoURL(profile?.photoURL ?? '');
+  }, [profile?.displayName, profile?.photoURL]);
+
+  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!user || !profile) return;
 
     setIsSaving(true);
-    try {
-      const { error } = await supabase.from('profiles').update({
-        display_name: formData.displayName,
-        phone_number: formData.phoneNumber,
-        photo_url: formData.photoURL,
-        job_title: formData.jobTitle
-      }).eq('id', user.id);
-      
-      if (error) throw error;
-      // Note: alert is used here, system instructions prefer custom modal but for now it's okay, 
-      // though I should probably use a toast if available or just log it.
-      console.log('Perfil atualizado com sucesso!');
-    } catch (err) {
-      console.error("Erro ao atualizar perfil:", err);
-    } finally {
-      setIsSaving(false);
+    setFeedback(null);
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        display_name: displayName.trim() || null,
+        photo_url: photoURL.trim() || null,
+      })
+      .eq('id', user.id);
+
+    setIsSaving(false);
+
+    if (error) {
+      setFeedback({ type: 'error', message: 'Não foi possível salvar seu perfil agora.' });
+      return;
     }
+
+    setFeedback({ type: 'success', message: 'Perfil atualizado com sucesso.' });
   };
 
   return (
-    <div className="max-w-2xl mx-auto pb-12">
+    <div className="mx-auto max-w-2xl pb-12">
       <header className="mb-10">
-        <h2 className="text-4xl font-display font-bold text-slate-900 mb-2">Meu Perfil</h2>
-        <p className="text-slate-500">Gerencie suas informações pessoais e de contato.</p>
+        <h2 className="mb-2 text-4xl font-display font-bold text-slate-900">Meu Perfil</h2>
+        <p className="text-slate-500">Gerencie suas informações pessoais.</p>
       </header>
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
+        className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
       >
-        <form onSubmit={handleSave} className="p-8 space-y-8">
-          <div className="flex flex-col items-center gap-4 mb-4">
+        <form onSubmit={handleSave} className="space-y-8 p-8">
+          <div className="mb-4 flex flex-col items-center gap-4">
             <div className="relative group">
-              <div className="w-32 h-32 rounded-full overflow-hidden bg-slate-100 border-4 border-white shadow-lg">
-                {formData.photoURL ? (
-                  <img 
-                    src={formData.photoURL} 
-                    alt="Profile" 
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
+              <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white bg-slate-100 shadow-lg">
+                {photoURL ? (
+                  <img src={photoURL} alt="Foto do perfil" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400">
+                  <div className="flex h-full w-full items-center justify-center text-slate-400">
                     <User size={48} />
                   </div>
                 )}
               </div>
-              <button 
+              <button
                 type="button"
-                onClick={() => setShowPhotoInput(!showPhotoInput)}
-                className="absolute bottom-0 right-0 bg-indigo-600 text-white p-2 rounded-full shadow-lg cursor-pointer hover:bg-indigo-700 transition-colors"
+                onClick={() => setShowPhotoInput((value) => !value)}
+                className="absolute bottom-0 right-0 rounded-full bg-indigo-600 p-2 text-white shadow-lg transition-colors hover:bg-indigo-700"
+                aria-label="Alterar foto"
               >
                 <Camera size={18} />
               </button>
             </div>
-            
+
             {showPhotoInput && (
-              <motion.div 
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="w-full max-w-sm"
-              >
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">URL da Foto de Perfil</label>
-                <input 
-                  type="text" 
-                  value={formData.photoURL}
-                  onChange={(e) => setFormData({...formData, photoURL: e.target.value})}
+              <div className="w-full max-w-sm">
+                <label className="mb-1 ml-1 block text-[10px] font-bold uppercase text-slate-400">URL da foto de perfil</label>
+                <input
+                  type="url"
+                  value={photoURL}
+                  onChange={(event) => setPhotoURL(event.target.value)}
                   placeholder="https://exemplo.com/foto.jpg"
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-              </motion.div>
+              </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <User size={14} /> Nome Completo
-              </label>
-              <input 
-                type="text" 
-                value={formData.displayName}
-                onChange={(e) => setFormData({...formData, displayName: e.target.value})}
-                className="w-full px-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none"
+              <label className="flex items-center gap-2 text-xs font-bold uppercase text-slate-500"><User size={14} /> Nome completo</label>
+              <input
+                type="text"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                className="w-full rounded-2xl bg-slate-50 px-4 py-3 outline-none focus:ring-2 focus:ring-indigo-500"
                 placeholder="Seu nome"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <Building2 size={14} /> Cargo / Função
-              </label>
-              <input 
-                type="text" 
-                value={formData.jobTitle}
-                onChange={(e) => setFormData({...formData, jobTitle: e.target.value})}
-                className="w-full px-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none"
-                placeholder="Ex: Coordenador"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <Mail size={14} /> E-mail
-              </label>
-              <input 
-                type="email" 
-                value={profile?.email}
-                disabled
-                className="w-full px-4 py-3 bg-slate-100 border-none rounded-2xl text-slate-500 cursor-not-allowed outline-none"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <Phone size={14} /> Telefone / WhatsApp
-              </label>
-              <input 
-                type="tel" 
-                value={formData.phoneNumber}
-                onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
-                className="w-full px-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none"
-                placeholder="(00) 00000-0000"
-              />
+              <label className="flex items-center gap-2 text-xs font-bold uppercase text-slate-500"><Mail size={14} /> E-mail</label>
+              <input type="email" value={profile?.email ?? ''} disabled className="w-full cursor-not-allowed rounded-2xl bg-slate-100 px-4 py-3 text-slate-500 outline-none" />
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <Shield size={14} /> Papel no Sistema
-              </label>
-              <div className="px-4 py-3 bg-slate-100 border-none rounded-2xl text-slate-600 font-medium">
-                {profile?.role === 'admin' ? 'Administrador Global' : 
-                 profile?.role === 'mission_coordinator' ? 'Coordenador de Missão' :
-                 profile?.role === 'sector_coordinator' ? 'Coordenador de Setor' : 'Usuário'}
-              </div>
+              <label className="flex items-center gap-2 text-xs font-bold uppercase text-slate-500"><Building2 size={14} /> Papel no sistema</label>
+              <div className="rounded-2xl bg-slate-100 px-4 py-3 font-medium text-slate-600">{roleLabels[profile?.role ?? 'user'] ?? 'Usuário'}</div>
             </div>
           </div>
 
-          <div className="pt-4">
-            <button 
-              type="submit"
-              disabled={isSaving}
-              className="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {isSaving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
-              Salvar Alterações
-            </button>
-          </div>
+          {feedback && (
+            <div className={`rounded-2xl px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`} role="status">
+              {feedback.message}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-4 font-bold text-white shadow-lg shadow-indigo-200 transition-all hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {isSaving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
+            Salvar alterações
+          </button>
         </form>
       </motion.div>
     </div>

@@ -1,3 +1,3 @@
-# Cloudflare Pages usa este diretório como saída do build.
+name = "poshalom"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-10-05"

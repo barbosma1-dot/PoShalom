@@ -22,7 +22,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_EMAILS = ["barbosma3@gmail.com", "barbosma1@gmail.com"];
+// Tarefa 01: o papel de administrador vem SOMENTE de profiles.role no banco (nunca de e-mail no navegador).
 
 function extractSSOTokens() {
   if (typeof window === 'undefined') return null;
@@ -176,15 +176,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (userRef.current) {
           const email = userRef.current.email || '';
           const name = userRef.current.user_metadata?.full_name || email.split('@')[0];
-          const role = ADMIN_EMAILS.includes(email.toLowerCase()) ? 'admin' : 'viewer';
 
           const { data: newData, error: createError } = await supabase
             .from('profiles')
             .upsert({
               id: userId,
               email,
-              display_name: name,
-              role
+              display_name: name
             })
             .select()
             .single();
@@ -206,19 +204,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
         setIsAuthReady(true);
       } else if (data) {
-        // Update role based on ADMIN_EMAILS
-        const email = userRef.current?.email || data.email;
-        const shouldBeAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
-        
-        if (shouldBeAdmin && data.role !== 'admin') {
-          await supabase.from('profiles').update({ role: 'admin' }).eq('id', userId);
-          data.role = 'admin';
-        } else if (!shouldBeAdmin && data.role === 'admin') {
-          // Downgrade if not in the official list anymore
-          await supabase.from('profiles').update({ role: 'viewer' }).eq('id', userId);
-          data.role = 'viewer';
-        }
-
         const mappedProfile: UserProfile = {
           uid: data.id,
           email: data.email,
@@ -275,21 +260,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (authError) throw authError;
       if (!authData.user) throw new Error("Erro ao criar usuário");
 
-      // Criação do perfil síncrona para garantir que as políticas de RLS 
-      // funcionem imediatamente na próxima ação do usuário
-      const { error: profileError } = await supabase.from('profiles').upsert({
-        id: authData.user.id,
-        email: email,
-        display_name: name,
-        role: ADMIN_EMAILS.includes(email.toLowerCase()) ? 'admin' : 'viewer'
-      });
+      // Com sessão (confirmação de e-mail desligada), cria o perfil já. Sem sessão, o banco recusa
+      // escritas anônimas: o perfil é criado no primeiro login (fetchProfile). O nível nasce sempre 'user'.
+      if (authData.session) {
+        const { error: profileError } = await supabase.from('profiles').upsert({
+          id: authData.user.id,
+          email: email,
+          display_name: name
+        });
 
-      if (profileError) {
-        console.error("Erro ao configurar perfil:", profileError);
-        const isFetchError = profileError.message?.includes('fetch') || profileError.message?.includes('NetworkError');
-        throw new Error(isFetchError 
-          ? "Falha na conexão. Verifique se o Supabase está configurado corretamente nos Secrets." 
-          : "Erro ao configurar seu perfil. Tente fazer login.");
+        if (profileError) {
+          console.error("Erro ao configurar perfil:", profileError);
+          const isFetchError = profileError.message?.includes('fetch') || profileError.message?.includes('NetworkError');
+          throw new Error(isFetchError 
+            ? "Falha na conexão. Verifique se o Supabase está configurado corretamente nos Secrets." 
+            : "Erro ao configurar seu perfil. Tente fazer login.");
+        }
       }
 
       return { 
@@ -330,13 +316,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isAdmin = useMemo(() => {
-    return ADMIN_EMAILS.includes((user?.email || '').toLowerCase()) || profile?.role === 'admin';
-  }, [user, profile]);
+  const isAdmin = useMemo(() => profile?.role === 'admin', [profile]);
 
-  const isSuperAdmin = useMemo(() => {
-    return ADMIN_EMAILS.includes((user?.email || '').toLowerCase());
-  }, [user]);
+  // Mantido por compatibilidade com o App.tsx (que usa "isAdmin || isSuperAdmin"): agora é o mesmo papel do banco.
+  const isSuperAdmin = isAdmin;
 
   const isRegionalCoord = profile?.role === 'regional_coordinator';
   const isMissionCoord = profile?.role === 'mission_coordinator';

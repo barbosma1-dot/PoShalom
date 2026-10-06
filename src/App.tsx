@@ -57,6 +57,7 @@ import CashFlowView from './components/CashFlowView';
 import ComparisonView from './components/ComparisonView';
 import AdminPanel from './components/AdminPanel';
 import { supabase, isConfigured } from './lib/supabase';
+import { aiHeaders } from './lib/aiAuth';
 import { useAuth } from './AuthContext';
 
 const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6'];
@@ -788,9 +789,7 @@ export default function App() {
     try {
       const response = await fetch("/api/gemini/generate-sector-data", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: await aiHeaders(),
         body: JSON.stringify({ sectorName, selectedYear })
       });
 
@@ -835,9 +834,7 @@ export default function App() {
     try {
       const response = await fetch("/api/gemini/suggest-budget-items", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: await aiHeaders(),
         body: JSON.stringify({ eventName: selectedEvent.name, localSectors })
       });
 
@@ -1169,9 +1166,7 @@ export default function App() {
     try {
       const response = await fetch("/api/gemini/generate-cash-flow", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: await aiHeaders(),
         body: JSON.stringify({ sectorName, selectedYear })
       });
 

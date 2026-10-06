@@ -18,12 +18,15 @@ O histórico oficial está no banco: `supabase_migrations.schema_migrations` (co
 | 20261005204541 | task04_harden_projection_rpc | 20261005204600_task04_harden_projection_rpc.sql |
 | 20261005234238 | task05b_fechamento | falta exportar |
 | 20261006142408 | task06a_niveis_area_po | falta exportar |
-| 20261006145608 | task06b_integracao_benfeitor | falta exportar |
+| 20261006145608 | task06b_integracao_benfeitor | 20261006145608_task06b_integracao_benfeitor.sql |
 | 20261006154642 | task07_integracao_portal | 20261006154642_task07_integracao_portal.sql |
 | 20261006162258 | task08_seguranca_integracoes | falta exportar |
 | 20261006171046 | task08b_limites_e_rls_auto_enable | falta exportar |
 | 20261006175458 | task08c_limite_usuario_ia | falta exportar |
 | 20261006192720 | task08d_limite_todas_rpcs | falta exportar |
+| 20261006215217 | task06b2_setores_e_projetos_benfeitor | 20261006210000_task06b2_setores_e_projetos_benfeitor.sql |
+| 20261006215928 | task06d_catalogo_canonico | 20261006230000_task06d_catalogo_canonico.sql |
+| 20261006220931 | task06b3_renomear_projetos_cb_benfeitor | falta exportar |
 
 ## OBSOLETAS (não rodar, não existem no histórico do banco)
 - `20261005_create_poshalom_community_data.sql` — de outra ferramenta; cria tabelas "if not exists" e conflita com o schema atual.

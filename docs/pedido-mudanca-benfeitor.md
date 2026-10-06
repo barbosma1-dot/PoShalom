@@ -1,17 +1,7 @@
 # Pedido de mudança — Benfeitor da Paz (o PO NÃO alterou o Benfeitor)
-1. Adotar os 5 níveis do PO, a restrição de área e o catálogo `funcoes-padrao.json` (função é rótulo).
-2. No servidor/Function do Benfeitor (nunca no navegador), com a chave em variável de ambiente `PO_BENFEITOR_INGEST_KEY`, enviar o realizado agregado:
-```ts
-const r = await fetch(`${SUPABASE_URL_PO}/rest/v1/rpc/po_benfeitor_ingest`, {
-  method: 'POST',
-  headers: { apikey: PO_ANON_KEY, Authorization: `Bearer ${PO_ANON_KEY}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    p_key: process.env.PO_BENFEITOR_INGEST_KEY, p_year: 2026, p_version: 'v1', p_calculated_at: new Date().toISOString(),
-    p_origin: 'benfeitor',
-    p_rows: [{ mission_id: '<id da missão no Benfeitor>', mission_name: '…', month: 1, kind: 'comunhao', previsto: 0, realizado: 0 }]
-  })
-});
-```
-Só agregados; qualquer campo fora da lista do contrato é rejeitado.
-3. Enviar também `po_link_external_user` (chave inbound `identity:link`) quando um usuário entrar, para o vínculo por e-mail.
-4. Pré-requisito no PO: emitir as chaves do Benfeitor e criar os vínculos de missão em `po_entity_links`.
+1. **Snapshot agregado para o PO.** Rodar `docs/pedido-mudanca-benfeitor-snapshot.sql` no SQL Editor do Supabase do Benfeitor ("BP e CB"). Cria `benfeitor_integration_po_snapshot(p_key, p_year)` (só leitura, só agregados por missão/mês, protegida por `benfeitor_integration_check`). Confirmar antes: OBRA_10 soma na comunhão e a competência é `data_recebimento`.
+2. **Chave de leitura** do Benfeitor (a mesma família de `benfeitor_integration_check`), guardada só como variável de ambiente do PO (`BENFEITOR_READ_KEY`). A rotina é do PO (`/api/integrations/benfeitor-sync`); o Benfeitor não precisa chamar o PO.
+3. Adotar os 5 níveis do PO, a restrição de área e o catálogo de funções (`pedido-mudanca-niveis.md`, `pedido-mudanca-catalogo.md`). Função é rótulo.
+4. Enviar `po_link_external_user` (chave inbound `identity:link`) quando um usuário entrar, para o vínculo por e-mail.
+5. Achado para a Tarefa 08: há uma chave de integração fixa no código de `functions/api/[[path]].ts` (configuração do Wop). Mover para variável de ambiente e rotacionar. Valor não reproduzido.
+Pré-requisitos no PO: chave inbound `snapshot:write` emitida (já existe 1 chave ativa do Benfeitor) e vínculos de missão aprovados em `po_entity_links`.

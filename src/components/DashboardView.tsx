@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowDownRight, ArrowUpRight, BarChart3, Calendar, CalendarClock, Loader2, PieChart as PieChartIcon,
-  Sparkles, Target, Trash2, TrendingDown, TrendingUp, TriangleAlert, Wallet,
+  Target, Trash2, TrendingDown, TrendingUp, TriangleAlert, Wallet,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -29,9 +29,6 @@ interface Props {
   canManage: boolean;
   onDeleteYear: () => void;
   isDeletingYear: boolean;
-  showAiButton: boolean;
-  onGenerateAi: () => void;
-  isGeneratingAi: boolean;
   summary: DashboardSummary;
   sectorData: { name: string; value: number }[];
   events: Event[];
@@ -138,13 +135,6 @@ export default function DashboardView(p: Props) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {p.showAiButton && (
-              <button onClick={p.onGenerateAi} disabled={p.isGeneratingAi}
-                className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-xl transition-colors text-sm font-bold disabled:opacity-50">
-                {p.isGeneratingAi ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                Gerar Dados com IA
-              </button>
-            )}
             <div className="flex items-center gap-2 bg-white text-slate-700 rounded-xl px-3 py-1.5 shadow-sm">
               <Calendar size={16} className="text-slate-400" />
               <select value={p.selectedYear} onChange={e => p.onYearChange(Number(e.target.value))}

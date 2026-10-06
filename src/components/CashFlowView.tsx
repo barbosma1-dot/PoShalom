@@ -37,8 +37,6 @@ interface CashFlowViewProps {
   onAddTransaction: (tx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
   onUpdateTransaction?: (id: string, updates: Partial<Transaction>) => void;
-  onGenerateAI?: () => void;
-  isGeneratingAI?: boolean;
   canEdit?: boolean;
 }
 
@@ -48,8 +46,6 @@ export default function CashFlowView({
   onAddTransaction, 
   onDeleteTransaction, 
   onUpdateTransaction,
-  onGenerateAI,
-  isGeneratingAI,
   canEdit = true
 }: CashFlowViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -168,14 +164,6 @@ export default function CashFlowView({
         <div className="flex gap-3">
           {canEdit && (
             <>
-              <button 
-                onClick={onGenerateAI}
-                disabled={isGeneratingAI}
-                className="flex items-center gap-1.5 bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-100 transition-colors text-[10px] font-bold shadow-sm disabled:opacity-50"
-              >
-                {isGeneratingAI ? <Sparkles size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                Gerar com IA
-              </button>
               <button 
                 onClick={() => setIsScannerOpen(true)}
                 className="flex items-center gap-2 bg-white border border-indigo-200 text-indigo-600 px-4 py-2 rounded-xl hover:bg-indigo-50 transition-colors text-sm font-bold shadow-sm"

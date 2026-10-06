@@ -3,6 +3,7 @@ import { Camera, X, Check, RefreshCw, Sliders, Sun, Contrast as ContrastIcon, Sp
 import { motion, AnimatePresence } from 'motion/react';
 import { jsPDF } from 'jspdf';
 import { cn } from '../lib/utils';
+import { aiHeaders } from '../lib/aiAuth';
 
 interface ScanResult {
   pdfBlob: Blob;
@@ -113,9 +114,7 @@ export default function DocumentScanner({ onScan, onClose }: DocumentScannerProp
       const base64Image = capturedImage.split(',')[1];
       const response = await fetch("/api/gemini/analyze-document", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: await aiHeaders(),
         body: JSON.stringify({ base64Image })
       });
       

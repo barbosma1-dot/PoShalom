@@ -1263,7 +1263,7 @@ export default function App() {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="fixed top-20 left-8 bg-white rounded-3xl shadow-2xl border border-slate-200 p-4 z-50 w-64 flex flex-col gap-2"
+            className="fixed top-24 left-4 sm:left-8 bg-white rounded-3xl shadow-2xl border border-slate-200 p-4 z-50 w-64 flex flex-col gap-2"
           >
             <NavItem 
               icon={<LayoutDashboard size={20} />} 
@@ -1338,27 +1338,32 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden">
         {/* Topbar Hierárquica */}
-        <header className="bg-white border-b border-slate-200 px-8 py-4 flex flex-col gap-4 shrink-0 shadow-sm z-30">
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-col gap-4 shrink-0 shadow-sm z-30">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button 
+              <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all active:scale-95"
+                aria-label={isSidebarOpen ? 'Fechar menu' : 'Abrir menu'}
+                aria-expanded={isSidebarOpen}
+                className="flex items-center gap-3 rounded-2xl active:scale-95 transition-transform"
               >
-                {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
+                <img
+                  src="/logo.png"
+                  alt="PO Shalom"
+                  className={cn("w-12 h-12 rounded-2xl shadow-md transition-all", isSidebarOpen ? "ring-4 ring-indigo-200" : "ring-0")}
+                />
+                <h1 className="hidden sm:block text-xl font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">PO <span className="text-indigo-600">Shalom</span></h1>
               </button>
-              <img src="/logo.png" alt="" className="w-9 h-9 rounded-xl shadow-sm" />
-              <h1 className="text-xl font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">PO <span className="text-indigo-600">Shalom</span></h1>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <form onSubmit={handleJoinSector} className="flex gap-2">
                 <input 
                   type="text" 
                   placeholder="Código de Acesso"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none w-40"
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none w-28 sm:w-40"
                 />
                 <button 
                   type="submit"

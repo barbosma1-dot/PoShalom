@@ -1,9 +1,9 @@
-const CACHE_NAME = 'po-shalom-v1';
+const CACHE_NAME = 'po-shalom-v2';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/icon.svg'
+  '/icon-192.png'
 ];
 
 self.addEventListener('install', (event) => {

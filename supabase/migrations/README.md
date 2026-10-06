@@ -31,6 +31,5 @@ O histórico oficial está no banco: `supabase_migrations.schema_migrations` (co
 Marcar as duas como obsoletas (renomear para `.obsoleta.sql` ou apagar do repositório) é decisão do dono.
 
 ## Como exportar as que faltam (sem reaplicar)
-No SQL Editor do Supabase (projeto PO), uma por vez:
-`select array_to_string(statements, E'\n') from supabase_migrations.schema_migrations where name = 'task02_schema_po';`
-Copie o resultado para `supabase/migrations/<versão>_<nome>.sql`. Alternativa com a CLI: `supabase db pull` (gera um arquivo único do schema atual).
+Rode no seu computador `SUPABASE_DB_URL='postgresql://...' ./scripts/export-migrations.sh`. Ele grava `supabase/migrations/<versão>_<nome>.sql` das 19 migrations a partir de `supabase_migrations.schema_migrations` e regenera `schema.sql` (somente leitura do banco). A URL fica só no terminal.
+Depois do export, apague do repositório os arquivos antigos de nome divergente que duplicarem uma versão (`20261005_task01_rls.sql`, `20261005204600_task04_harden_projection_rpc.sql`) e renomeie as 2 obsoletas para `.obsoleta.sql`.

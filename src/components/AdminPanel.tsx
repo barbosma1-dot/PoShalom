@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext';
 import { cn } from '../lib/utils';
 import { Plus, Trash2, Users, Shield, X, Check, Globe, LayoutGrid, Map, Key, Edit2, Save, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import EntityLinksPanel from './EntityLinksPanel';
 
 interface AdminPanelProps {
   onToast?: (toast: { message: string, type: 'success' | 'error' | 'info' }) => void;
@@ -18,7 +19,7 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [codes, setCodes] = useState<AccessCode[]>([]);
   
-  const [activeTab, setActiveTab] = useState<'structure' | 'users' | 'codes'>('structure');
+  const [activeTab, setActiveTab] = useState<'structure' | 'users' | 'codes' | 'links'>('structure');
   
   const [newRegionalName, setNewRegionalName] = useState('');
   const [newSectorName, setNewSectorName] = useState('');
@@ -626,6 +627,17 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
         >
           <Key size={18} /> Códigos
         </button>
+        {(isAdmin || isSuperAdmin) && (
+          <button 
+            onClick={() => setActiveTab('links')}
+            className={cn(
+              "px-6 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2",
+              activeTab === 'links' ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+            )}
+          >
+            Vínculos
+          </button>
+        )}
       </div>
 
       <AnimatePresence mode="wait">
@@ -869,6 +881,12 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
                 </tbody>
               </table>
             </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'links' && (isAdmin || isSuperAdmin) && (
+          <motion.div key="links" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+            <EntityLinksPanel regionals={regionals} missions={missions} sectors={sectors} onToast={onToast} />
           </motion.div>
         )}
 

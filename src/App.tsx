@@ -57,6 +57,7 @@ import CashFlowView from './components/CashFlowView';
 import ComparisonView from './components/ComparisonView';
 import AdminPanel from './components/AdminPanel';
 import DashboardView from './components/DashboardView';
+import BenfeitorCard from './components/BenfeitorCard';
 import { supabase, isConfigured } from './lib/supabase';
 import { aiHeaders } from './lib/aiAuth';
 import { useAuth } from './AuthContext';
@@ -1865,6 +1866,7 @@ export default function App() {
               />
             </motion.div>
           ) : activeTab === 'dashboard' ? (
+            <>
             <DashboardView
               contextLabel={
                 selectedSectorId ? (availableSectors.find(s => s.id === selectedSectorId)?.name ?? '') :
@@ -1886,6 +1888,8 @@ export default function App() {
               events={filteredEvents}
               onOpenEvent={(id) => { setActiveTab('events'); setSelectedEventId(id); }}
             />
+            <BenfeitorCard year={selectedYear} missionId={selectedMissionId} />
+            </>
           ) : activeTab === 'events' ? (
             <motion.div key="events" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto">
               <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">

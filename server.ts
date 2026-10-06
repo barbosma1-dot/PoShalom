@@ -429,6 +429,26 @@ app.get("/api/reports/summary", async (req, res) => {
   }
 });
 
+// Tarefa 07: resgate do código SSO de uso único (espelho de functions/api/sso/redeem.ts)
+app.post("/api/sso/redeem", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return res.status(500).json({ error: "sso_not_configured" });
+
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  if (!/^possso_[0-9a-f]{48}$/.test(code)) return res.status(401).json({ error: "invalid_or_expired" });
+
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data, error } = await admin.rpc("po_sso_redeem", { p_code: code });
+  if (error || !data?.email) return res.status(401).json({ error: "invalid_or_expired" });
+
+  const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email: data.email });
+  const tokenHash = link?.properties?.hashed_token;
+  if (linkError || !tokenHash) return res.status(500).json({ error: "sso_failed" });
+  res.json({ token_hash: tokenHash, email: data.email });
+});
+
 // Configuração do ambiente e inicialização do servidor
 async function startServer() {
   // Rota de saúde simples

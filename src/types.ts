@@ -19,11 +19,14 @@ export interface Mission {
   name: string;
 }
 
+export type AreaAcesso = 'financeiro' | 'apostolico' | 'formativo';
+
 export interface Sector {
   id: string;
   missionId: string;
   name: string;
   description?: string;
+  area?: AreaAcesso | null;
 }
 
 export type UserRole = 'admin' | 'regional_coordinator' | 'mission_coordinator' | 'sector_coordinator' | 'user';
@@ -38,6 +41,8 @@ export interface UserProfile {
   regionalId?: string;
   missionId?: string;
   allowedSectors: string[];
+  /** Restrição de área (null = sem restrição). Definida só por admin via po_apply_funcao_nivel. */
+  area?: AreaAcesso | null;
 }
 
 export type AccountType = 'Banco' | 'Dinheiro';

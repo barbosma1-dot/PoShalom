@@ -196,7 +196,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               role: newData.role as UserRole,
               regionalId: newData.regional_id,
               missionId: newData.mission_id,
-              allowedSectors: newData.allowed_sectors || []
+              allowedSectors: newData.allowed_sectors || [],
+              area: newData.area ?? null
             };
             setProfile(mappedProfile);
           }
@@ -212,7 +213,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           role: data.role as UserRole,
           regionalId: data.regional_id,
           missionId: data.mission_id,
-          allowedSectors: data.allowed_sectors || []
+          allowedSectors: data.allowed_sectors || [],
+          area: data.area ?? null
         };
         
         setProfile(mappedProfile);

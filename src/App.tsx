@@ -156,7 +156,7 @@ export default function App() {
 
       const { data: allSectors } = await supabase.from('sectors').select('*');
       if (allSectors) {
-        const mappedSectors = allSectors.map(s => ({ id: s.id, missionId: s.mission_id, name: s.name, description: s.description }));
+        const mappedSectors = allSectors.map(s => ({ id: s.id, missionId: s.mission_id, name: s.name, description: s.description, area: s.area ?? null }));
         let filtered = mappedSectors;
         if (!isAdmin && !isSuperAdmin) {
           filtered = mappedSectors.filter(s => {

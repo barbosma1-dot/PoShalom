@@ -56,11 +56,12 @@ import * as XLSX from 'xlsx';
 import CashFlowView from './components/CashFlowView';
 import ComparisonView from './components/ComparisonView';
 import AdminPanel from './components/AdminPanel';
+import DashboardView from './components/DashboardView';
 import { supabase, isConfigured } from './lib/supabase';
 import { aiHeaders } from './lib/aiAuth';
 import { useAuth } from './AuthContext';
 
-const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6'];
+const COLORS = ['#066233', '#138a52', '#44b07b', '#c9a24a', '#0f766e', '#7dcda3', '#64748b', '#b45309'];
 
 export default function App() {
   const { user, profile, loading, login, register, logout, joinSector, isAdmin, isSuperAdmin, isRegionalCoord, isMissionCoord, isSectorCoord, isAuthReady } = useAuth();
@@ -1025,9 +1026,7 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white p-10 rounded-[32px] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.08)] border border-slate-100 max-w-md w-full"
         >
-          <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-6 shadow-xl shadow-indigo-100 rotate-3">
-            <Wallet size={32} />
-          </div>
+          <img src="/logo.png" alt="PO Shalom" className="w-20 h-20 rounded-3xl mx-auto mb-6 shadow-xl shadow-indigo-100" />
           
           <h1 className="text-3xl font-display font-extrabold text-slate-900 mb-2 tracking-tight text-center">
             {authMode === 'login' ? 'Bem-vindo de volta' : 'Criar conta'}
@@ -1201,9 +1200,7 @@ export default function App() {
           animate={{ opacity: 1, scale: 1 }}
           className="bg-white p-10 rounded-[32px] shadow-2xl border border-slate-100 max-w-lg w-full text-center"
         >
-          <div className="w-20 h-20 bg-indigo-600 rounded-3xl flex items-center justify-center text-white mx-auto mb-8 shadow-xl shadow-indigo-100 rotate-3">
-            <Shield size={40} />
-          </div>
+          <img src="/logo.png" alt="PO Shalom" className="w-24 h-24 rounded-3xl mx-auto mb-8 shadow-xl shadow-indigo-100" />
           
           <h1 className="text-3xl font-display font-extrabold text-slate-900 mb-4 tracking-tight">
             Acesso Restrito
@@ -1258,7 +1255,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-transparent flex flex-col">
       {/* Overlay Menu */}
       <AnimatePresence>
         {isSidebarOpen && (
@@ -1862,94 +1859,27 @@ export default function App() {
               />
             </motion.div>
           ) : activeTab === 'dashboard' ? (
-            <motion.div key="dashboard" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto">
-              <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-4xl font-display font-bold text-slate-900 mb-2">Dashboard</h2>
-                  <p className="text-slate-500">
-                    Visão geral do orçamento de {
-                      selectedSectorId ? availableSectors.find(s => s.id === selectedSectorId)?.name : 
-                      selectedMissionId ? missions.find(m => m.id === selectedMissionId)?.name :
-                      selectedRegionalId ? regionals.find(r => r.id === selectedRegionalId)?.name :
-                      "Todos os Setores"
-                    } em {selectedYear === -1 ? "Todos os Anos" : selectedYear}.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {selectedSectorId && (
-                    <button 
-                      onClick={handleGenerateSectorData}
-                      disabled={isGeneratingData}
-                      className="flex items-center gap-2 bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl hover:bg-indigo-100 transition-colors text-sm font-bold disabled:opacity-50"
-                    >
-                      {isGeneratingData ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                      Gerar Dados com IA
-                    </button>
-                  )}
-                  <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
-                    <Calendar size={16} className="text-slate-400" />
-                    <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="bg-transparent border-none text-sm font-bold text-slate-700 focus:ring-0 outline-none cursor-pointer">
-                      {allAvailableYears.map(year => <option key={year} value={year}>{year === -1 ? "Todos os Anos" : year}</option>)}
-                    </select>
-                    {canManage && selectedYear !== -1 && (
-                      <button 
-                        onClick={handleDeleteYear}
-                        disabled={isDeletingYear}
-                        className="ml-1 text-slate-300 hover:text-rose-600 transition-colors disabled:opacity-50"
-                        title="Excluir este ano"
-                      >
-                        {isDeletingYear ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </header>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-                <StatCard title="Receitas" value={globalSummary.totalRevenueOnly} planned={globalSummary.totalRevenuePlanned} icon={<TrendingUp className="text-emerald-600" />} color="emerald" type="revenue" />
-                <StatCard title="Vendas" value={globalSummary.totalSalesOnly} planned={globalSummary.totalSalesPlanned} icon={<TrendingUp className="text-blue-600" />} color="indigo" type="revenue" />
-                <StatCard title="Custos" value={globalSummary.totalCostsOnly} planned={globalSummary.totalCostsPlanned} icon={<TrendingDown className="text-amber-600" />} color="amber" type="expense" />
-                <StatCard title="Despesas" value={globalSummary.totalExpensesOnly} planned={globalSummary.totalExpensesPlanned} icon={<TrendingDown className="text-rose-600" />} color="rose" type="expense" />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-                <StatCard title="Saldo Líquido Total" value={globalSummary.netActual} planned={globalSummary.netPlanned} icon={<DollarSign className="text-indigo-600" />} color="indigo" type="revenue" subtitle="Total Geral (Receitas + Vendas - Custos - Despesas)" />
-                <StatCard title="Vs. Ano Passado (Despesas)" value={globalSummary.totalActualExpense} planned={globalSummary.totalLastYearExpense} icon={<BarChart3 className="text-slate-600" />} color="amber" isComparison type="expense" subtitle="Comparação de gastos totais" />
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
-                  <h3 className="text-xl font-display font-bold mb-6 flex items-center gap-2"><BarChart3 size={20} className="text-indigo-600" /> Receita vs Despesa</h3>
-                  <div className="h-[300px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                        <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                        <Legend iconType="circle" />
-                        <Bar dataKey="Receita" fill="#10b981" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Despesa" fill="#f43f5e" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-                <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
-                  <h3 className="text-xl font-display font-bold mb-6 flex items-center gap-2"><PieChartIcon size={20} className="text-indigo-600" /> Gastos por Setor</h3>
-                  <div className="h-[300px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={sectorData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                          {sectorData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
-                        </Pie>
-                        <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                        <Legend verticalAlign="bottom" height={36} iconType="circle" />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+            <DashboardView
+              contextLabel={
+                selectedSectorId ? (availableSectors.find(s => s.id === selectedSectorId)?.name ?? '') :
+                selectedMissionId ? (missions.find(m => m.id === selectedMissionId)?.name ?? '') :
+                selectedRegionalId ? (regionals.find(r => r.id === selectedRegionalId)?.name ?? '') :
+                'Todos os Setores'
+              }
+              selectedYear={selectedYear}
+              years={allAvailableYears}
+              onYearChange={setSelectedYear}
+              canManage={canManage}
+              onDeleteYear={handleDeleteYear}
+              isDeletingYear={isDeletingYear}
+              showAiButton={!!selectedSectorId}
+              onGenerateAi={handleGenerateSectorData}
+              isGeneratingAi={isGeneratingData}
+              summary={globalSummary}
+              sectorData={sectorData}
+              events={filteredEvents}
+              onOpenEvent={(id) => { setActiveTab('events'); setSelectedEventId(id); }}
+            />
           ) : activeTab === 'events' ? (
             <motion.div key="events" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-7xl mx-auto">
               <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">

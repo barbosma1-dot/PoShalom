@@ -4,10 +4,26 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", sans-serif;
+
+  /* Identidade PO Shalom: a escala "indigo" do Tailwind passa a ser o verde da marca (#066233). */
+  --color-indigo-50: #effaf3;
+  --color-indigo-100: #d7f1e1;
+  --color-indigo-200: #b0e3c6;
+  --color-indigo-300: #7dcda3;
+  --color-indigo-400: #44b07b;
+  --color-indigo-500: #138a52;
+  --color-indigo-600: #066233;
+  --color-indigo-700: #055229;
+  --color-indigo-800: #064123;
+  --color-indigo-900: #05341c;
+  --color-indigo-950: #02200f;
+  --color-brand-gold: #c9a24a;
 }
 
 body {
   @apply bg-slate-50 text-slate-900 font-sans;
+  background-image: radial-gradient(1200px 500px at 100% -10%, rgba(6, 98, 51, 0.06), transparent 60%);
+  background-attachment: fixed;
 }
 
 @media print {

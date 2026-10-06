@@ -107,7 +107,8 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
           role: p.role as UserRole,
           regionalId: p.regional_id,
           missionId: p.mission_id,
-          allowedSectors: p.allowed_sectors || []
+          allowedSectors: p.allowed_sectors || [],
+          area: p.area ?? null
         } as UserProfile)));
       }
 

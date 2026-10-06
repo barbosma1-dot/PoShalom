@@ -24,6 +24,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Tarefa 01: o papel de administrador vem SOMENTE de profiles.role no banco (nunca de e-mail no navegador).
 
+// Tarefa 07: SSO por código de uso único (?sso_code=). O código vale 60 s e não é token de sessão.
+function takeSSOCode(): string | null {
+  if (typeof window === 'undefined') return null;
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get('sso_code');
+  if (!code) return null;
+  url.searchParams.delete('sso_code');
+  window.history.replaceState({}, document.title, url.toString()); // remove da barra antes de qualquer chamada
+  return code;
+}
+
 function extractSSOTokens() {
   if (typeof window === 'undefined') return null;
   const hash = window.location.hash.substring(1);
@@ -96,6 +107,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const handleSSOAndSessionCheck = async () => {
       try {
+        const ssoCode = takeSSOCode();
+        if (ssoCode) {
+          const resp = await fetch('/api/sso/redeem', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: ssoCode }),
+          });
+          if (!resp.ok) throw new Error('SSO: código inválido ou expirado');
+          const { token_hash } = await resp.json();
+          const { data, error } = await supabase.auth.verifyOtp({ token_hash, type: 'magiclink' });
+          if (error) throw error;
+          if (data.session?.user) {
+            userRef.current = data.session.user;
+            setUser(data.session.user);
+            await fetchProfile(data.session.user.id);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("SSO: Falha ao autenticar via código:", err);
+      }
+
+      try {
+        // Legado (tokens na URL): mantido por compatibilidade até o Portal migrar (Tarefa 08 remove).
         const tokens = extractSSOTokens();
         if (tokens?.access_token && tokens?.refresh_token) {
           console.log("SSO: Detectados tokens de SSO. Autenticando...");

@@ -59,7 +59,6 @@ import AdminPanel from './components/AdminPanel';
 import DashboardView from './components/DashboardView';
 import BenfeitorCard from './components/BenfeitorCard';
 import { supabase, isConfigured } from './lib/supabase';
-import { aiHeaders } from './lib/aiAuth';
 import { useAuth } from './AuthContext';
 
 const COLORS = ['#066233', '#138a52', '#44b07b', '#c9a24a', '#0f766e', '#7dcda3', '#64748b', '#b45309'];
@@ -96,8 +95,6 @@ export default function App() {
   const [joinCode, setJoinCode] = useState('');
   const [isJoining, setIsJoining] = useState(false);
   const [joinMessage, setJoinMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
-  const [isGeneratingCashFlow, setIsGeneratingCashFlow] = useState(false);
-  const [isGeneratingData, setIsGeneratingData] = useState(false);
   
   const [events, setEvents] = useState<Event[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -111,7 +108,6 @@ export default function App() {
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [isDeletingYear, setIsDeletingYear] = useState(false);
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' | 'info' } | null>(null);
-  const [isSuggesting, setIsSuggesting] = useState(false);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [newEventType, setNewEventType] = useState<EventType>('Evento');
   const [editingEventDetails, setEditingEventDetails] = useState<Event | null>(null);
@@ -782,85 +778,6 @@ export default function App() {
     }
   };
 
-  const handleGenerateSectorData = async () => {
-    if (!selectedSectorId) return;
-    const sectorName = availableSectors.find(s => s.id === selectedSectorId)?.name;
-    if (!sectorName) return;
-
-    setIsGeneratingData(true);
-    try {
-      const response = await fetch("/api/gemini/generate-sector-data", {
-        method: "POST",
-        headers: await aiHeaders(),
-        body: JSON.stringify({ sectorName, selectedYear })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Erro na resposta do servidor: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      
-      // Save events
-      for (const event of data.events) {
-        const { error } = await supabase.from('events').insert({
-          ...event,
-          sector_id: selectedSectorId,
-          items: (event.items || []).map((item: any) => ({ ...item, id: Math.random().toString(36).substr(2, 9) }))
-        });
-        if (error) throw error;
-      }
-
-      // Save transactions
-      for (const tx of data.transactions) {
-        const { error } = await supabase.from('transactions').insert({
-          ...tx,
-          sector_id: selectedSectorId
-        });
-        if (error) throw error;
-      }
-
-      setToast({ message: "Dados gerados com sucesso!", type: "success" });
-    } catch (error) {
-      console.error("Erro ao gerar dados com IA:", error);
-      setToast({ message: "Erro ao gerar dados. Tente novamente ou verifique se a chave de IA está configurada.", type: "error" });
-    } finally {
-      setIsGeneratingData(false);
-    }
-  };
-
-  const handleSuggestWithAI = async () => {
-    if (!selectedEventId || !selectedEvent || !selectedSectorId) return;
-    
-    setIsSuggesting(true);
-    try {
-      const response = await fetch("/api/gemini/suggest-budget-items", {
-        method: "POST",
-        headers: await aiHeaders(),
-        body: JSON.stringify({ eventName: selectedEvent.name, localSectors })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Erro na resposta do servidor: ${response.statusText}`);
-      }
-
-      const suggestions = await response.json();
-      const newItems: BudgetItem[] = suggestions.map((s: any) => ({
-        ...s,
-        id: Math.random().toString(36).substr(2, 9)
-      }));
-
-      const updatedItems = [...selectedEvent.items, ...newItems];
-      await supabase.from('events').update({ items: updatedItems }).eq('id', selectedEventId);
-      setToast({ message: "Sugestões inseridas com sucesso!", type: "success" });
-    } catch (error) {
-      console.error("Erro ao sugerir com IA:", error);
-      setToast({ message: "Não foi possível carregar sugestões da IA.", type: "error" });
-    } finally {
-      setIsSuggesting(false);
-    }
-  };
-
   const exportAllToExcel = async () => {
     try {
       setToast({ message: "Preparando exportação...", type: "info" });
@@ -1155,42 +1072,6 @@ export default function App() {
     setIsJoining(false);
     
     setTimeout(() => setJoinMessage(null), 5000);
-  };
-
-  const handleGenerateCashFlowAI = async () => {
-    if (!selectedSectorId) return;
-    const sectorName = availableSectors.find(s => s.id === selectedSectorId)?.name;
-    if (!sectorName) return;
-
-    setIsGeneratingCashFlow(true);
-    try {
-      const response = await fetch("/api/gemini/generate-cash-flow", {
-        method: "POST",
-        headers: await aiHeaders(),
-        body: JSON.stringify({ sectorName, selectedYear })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Erro na resposta do servidor: ${response.statusText}`);
-      }
-
-      const transactionsData = await response.json();
-      
-      for (const tx of transactionsData) {
-        const { error } = await supabase.from('transactions').insert({
-          ...tx,
-          sector_id: selectedSectorId
-        });
-        if (error) throw error;
-      }
-
-      setToast({ message: "Fluxo de caixa gerado com sucesso!", type: "success" });
-    } catch (error) {
-      console.error("Erro ao gerar fluxo de caixa com IA:", error);
-      setToast({ message: "Erro ao gerar fluxo de caixa. Tente novamente.", type: "error" });
-    } finally {
-      setIsGeneratingCashFlow(false);
-    }
   };
 
   if (!isAdmin && !profile?.regionalId && (!profile?.allowedSectors || profile.allowedSectors.length === 0)) {
@@ -1545,14 +1426,6 @@ export default function App() {
                     </button>
                   </div>
                   <button 
-                    onClick={handleSuggestWithAI}
-                    disabled={isSuggesting}
-                    className="flex items-center gap-2 bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl hover:bg-indigo-100 transition-colors text-sm font-bold disabled:opacity-50"
-                  >
-                    {isSuggesting ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                    IA
-                  </button>
-                  <button 
                     onClick={() => handleAddItem(selectedEventId, 'revenue')}
                     className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl hover:bg-emerald-700 transition-colors text-sm font-medium"
                   >
@@ -1739,8 +1612,6 @@ export default function App() {
               <CashFlowView 
                 transactions={filteredTransactions} 
                 events={filteredEvents}
-                onGenerateAI={handleGenerateCashFlowAI}
-                isGeneratingAI={isGeneratingCashFlow}
                 canEdit={canEdit}
                 onAddTransaction={async (tx) => {
                   if (!selectedSectorId) {
@@ -1880,9 +1751,6 @@ export default function App() {
               canManage={canManage}
               onDeleteYear={handleDeleteYear}
               isDeletingYear={isDeletingYear}
-              showAiButton={!!selectedSectorId}
-              onGenerateAi={handleGenerateSectorData}
-              isGeneratingAi={isGeneratingData}
               summary={globalSummary}
               sectorData={sectorData}
               events={filteredEvents}

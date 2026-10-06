@@ -1347,7 +1347,8 @@ export default function App() {
               >
                 {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
               </button>
-              <h1 className="text-xl font-display font-bold text-slate-900 tracking-tight">Budget<span className="text-indigo-600">Pro</span></h1>
+              <img src="/logo.png" alt="" className="w-9 h-9 rounded-xl shadow-sm" />
+              <h1 className="text-xl font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">PO <span className="text-indigo-600">Shalom</span></h1>
             </div>
 
             <div className="flex items-center gap-4">

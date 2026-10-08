@@ -3,6 +3,7 @@ import { Check, Link2, Loader2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import type { Mission, Regional, Sector } from '../types';
+import WopSyncPanel from './WopSyncPanel';
 
 interface LinkRow {
   id: string; app: string; entity_type: 'regional' | 'mission' | 'sector'; external_id: string;
@@ -56,6 +57,7 @@ export default function EntityLinksPanel({ regionals, missions, sectors, onToast
 
   return (
     <section>
+      <WopSyncPanel onToast={onToast} />
       <h3 className="text-2xl font-display font-bold text-slate-900 mb-2 flex items-center gap-2"><Link2 className="text-indigo-600" /> Vínculos com outros apps</h3>
       <p className="text-sm text-slate-500 mb-4">Regional, missão e setor de cada app ligados ao nome oficial do PO. Nada é ligado só pelo nome sem a sua aprovação.</p>
       <label className="flex items-center gap-2 text-sm text-slate-600 mb-4">

@@ -19,7 +19,7 @@ export interface Mission {
   name: string;
 }
 
-export type AreaAcesso = 'financeiro' | 'apostolico' | 'formativo';
+export type AreaAcesso = 'financeiro' | 'apostolico' | 'formativo' | 'missionario';
 
 export interface Sector {
   id: string;

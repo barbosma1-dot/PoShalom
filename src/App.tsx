@@ -1,4 +1,5 @@
-import { ThemeToggle, GoogleLogin } from './kit';
+import { ThemeToggle, GoogleLogin, Modal, ModalActions, LogoMenuButton } from './kit';
+import { PO_LOGO_ROUND } from './brand';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import ProfileView from './components/ProfileView';
 import { 
@@ -30,7 +31,6 @@ import {
   Shield,
   Layers,
   User as UserIcon,
-  Menu,
   Settings,
   Map,
   Globe,
@@ -1234,19 +1234,8 @@ export default function App() {
         <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-col gap-4 shrink-0 shadow-sm z-30">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                aria-label={isSidebarOpen ? 'Fechar menu' : 'Abrir menu'}
-                aria-expanded={isSidebarOpen}
-                className="flex items-center gap-3 rounded-2xl active:scale-95 transition-transform"
-              >
-                <img
-                  src="/logo.png"
-                  alt="PO Shalom"
-                  className={cn("w-12 h-12 rounded-2xl shadow-md transition-all", isSidebarOpen ? "ring-4 ring-indigo-200" : "ring-0")}
-                />
-                <h1 className="hidden sm:block text-xl font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">PO <span className="text-indigo-600">Shalom</span></h1>
-              </button>
+              <LogoMenuButton src={PO_LOGO_ROUND} alt="PO Shalom" label={isSidebarOpen ? 'Fechar menu' : 'Abrir menu'} expanded={isSidebarOpen} onClick={() => setIsSidebarOpen(!isSidebarOpen)} />
+              <h1 className="hidden sm:block text-xl font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">PO <span className="text-indigo-600">Shalom</span></h1>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4">
@@ -1858,85 +1847,76 @@ export default function App() {
           )}
 
           {confirmDelete?.open && (
-            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-8 w-full max-w-sm shadow-2xl">
-                <h3 className="text-xl font-display font-bold mb-4">Confirmar Exclusão</h3>
-                <p className="text-slate-500 mb-8">Deseja realmente excluir o projeto <span className="font-bold text-slate-900">{confirmDelete.name}</span>? Esta ação não pode ser desfeita.</p>
-                <div className="flex gap-3">
-                  <button onClick={() => setConfirmDelete(null)} className="flex-1 px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors">Cancelar</button>
-                  <button onClick={() => handleDeleteEvent(confirmDelete.id)} className="flex-1 px-4 py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-colors">Excluir</button>
-                </div>
-              </motion.div>
-            </div>
+            <Modal
+              open
+              onClose={() => setConfirmDelete(null)}
+              title="Confirmar Exclusão"
+              footer={<ModalActions onCancel={() => setConfirmDelete(null)} onConfirm={() => handleDeleteEvent(confirmDelete.id)} confirmLabel="Excluir" danger />}
+            >
+              <p className="text-slate-500">Deseja realmente excluir o projeto <span className="font-bold text-slate-900">{confirmDelete.name}</span>? Esta ação não pode ser desfeita.</p>
+            </Modal>
           )}
 
           {isAddingYear.open && (
-            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-2xl font-display font-bold">Adicionar Ano</h3>
-                  <button onClick={() => setIsAddingYear({ ...isAddingYear, open: false })} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
-                </div>
-                <div className="mb-6">
+            <Modal
+              open
+              onClose={() => setIsAddingYear({ ...isAddingYear, open: false })}
+              title="Adicionar Ano"
+              footer={<ModalActions onCancel={() => setIsAddingYear({ ...isAddingYear, open: false })} formId="po-add-year" confirmLabel="Confirmar Novo Ano" />}
+            >
+                <div className="mb-4">
                   <p className="text-slate-500 text-sm">Criar uma nova instância do projeto <span className="font-bold text-slate-900">{isAddingYear.eventName}</span> para um novo exercício fiscal.</p>
                 </div>
-                <form 
+                <form
+                  id="po-add-year"
                   onSubmit={(e) => { 
                     e.preventDefault(); 
                     const formData = new FormData(e.currentTarget);
                     const yearValue = Number(formData.get('new-year'));
                     handleAddYearToEvent(isAddingYear.eventName, yearValue);
-                  }} 
+                  }}
                   className="space-y-4"
                 >
                   <div>
                     <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Qual o ano?</label>
                     <input name="new-year" type="number" defaultValue={isAddingYear.defaultYear} required className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 text-lg font-bold" />
                   </div>
-                  <button type="submit" className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
-                    <Save size={20} /> Confirmar Novo Ano
-                  </button>
                 </form>
-              </motion.div>
-            </div>
+            </Modal>
           )}
 
           {isCreatingEvent && (
-            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-2xl font-display font-bold">Novo Projeto</h3>
-                  <button onClick={() => setIsCreatingEvent(false)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
-                </div>
-                <form onSubmit={handleCreateEvent} className="space-y-4">
+            <Modal
+              open
+              onClose={() => setIsCreatingEvent(false)}
+              title="Novo Projeto"
+              footer={<ModalActions onCancel={() => setIsCreatingEvent(false)} formId="po-new-event" confirmLabel="Criar Projeto" />}
+            >
+                <form id="po-new-event" onSubmit={handleCreateEvent} className="space-y-4">
                   <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Nome</label><input name="name" required className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500" /></div>
                   <div className="grid grid-cols-2 gap-4">
                     <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Data</label><input name="date" type="date" className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500" /></div>
                     <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Ano(s)</label><input name="year" type="text" defaultValue={new Date().getFullYear()} required className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500" /></div>
                   </div>
                   <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Tipo</label><select name="type" value={newEventType} onChange={(e) => setNewEventType(e.target.value as EventType)} className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500"><option value="Evento">Evento</option><option value="Setor">Setor</option></select></div>
-                  <button type="submit" className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors mt-4">Criar Projeto</button>
                 </form>
-              </motion.div>
-            </div>
+            </Modal>
           )}
           {editingEventDetails && (
-            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-2xl font-display font-bold">Editar Detalhes</h3>
-                  <button onClick={() => setEditingEventDetails(null)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
-                </div>
-                <form onSubmit={(e) => { e.preventDefault(); editingEventDetails && handleUpdateEventDetails(editingEventDetails); }} className="space-y-4">
+            <Modal
+              open
+              onClose={() => setEditingEventDetails(null)}
+              title="Editar Detalhes"
+              footer={<ModalActions onCancel={() => setEditingEventDetails(null)} formId="po-edit-event" confirmLabel="Salvar Alterações" />}
+            >
+                <form id="po-edit-event" onSubmit={(e) => { e.preventDefault(); editingEventDetails && handleUpdateEventDetails(editingEventDetails); }} className="space-y-4">
                   <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Nome</label><input value={editingEventDetails.name || ''} onChange={e => setEditingEventDetails({ ...editingEventDetails, name: e.target.value })} required className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500" /></div>
                   <div className="grid grid-cols-2 gap-4">
                     <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Data</label><input type="date" value={editingEventDetails.date || ''} onChange={e => setEditingEventDetails({ ...editingEventDetails, date: e.target.value })} className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500" /></div>
                     <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">Ano</label><input type="number" value={editingEventDetails.year || 0} onChange={e => setEditingEventDetails({ ...editingEventDetails, year: Number(e.target.value) })} required className="w-full px-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500" /></div>
                   </div>
-                  <button type="submit" className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors mt-4">Salvar Alterações</button>
                 </form>
-              </motion.div>
-            </div>
+            </Modal>
           )}
         </AnimatePresence>
       </main>

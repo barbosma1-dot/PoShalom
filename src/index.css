@@ -61,3 +61,7 @@ body {
 /* Identidade do app para o kit de padronização (cores próprias de cada app) */
 :root { --sh-primary: #066233; --sh-on-primary: #ffffff; }
 :root[data-theme="dark"] { --sh-primary: #138a52; --sh-on-primary: #ffffff; }
+
+/* PO Shalom: classes com transparência que o modo escuro do kit não reescreve */
+:root[data-theme="dark"] [class~="bg-rose-50/60"] { background-color: color-mix(in srgb, #e11d48 10%, var(--sh-surface)); }
+:root[data-theme="dark"] [class~="hover:bg-slate-50/50"]:hover { background-color: var(--sh-surface-2); }

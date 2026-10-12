@@ -19,6 +19,7 @@ import { Transaction, Event, AccountType, TransactionType } from '../types';
 import { cn, formatCurrency } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import DocumentScanner from './DocumentScanner';
+import { Modal, ModalActions } from '../kit';
 
 interface ScanResult {
   pdfBlob: Blob;
@@ -190,41 +191,23 @@ export default function CashFlowView({
       </header>
 
       {/* Modal */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden"
-            >
-              <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-                <h3 className="text-xl font-display font-bold text-slate-900">Nova Transação</h3>
-                <div className="flex items-center gap-2">
-                  {!newTx.receiptUrl && (
-                    <button 
-                      type="button"
-                      onClick={() => { setIsModalOpen(false); setIsScannerOpen(true); }}
-                      className="text-indigo-600 hover:text-indigo-700 p-2 rounded-lg hover:bg-indigo-50 transition-colors"
-                      title="Digitalizar com IA"
-                    >
-                      <Sparkles size={20} />
-                    </button>
-                  )}
-                  <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
-                    <X size={24} />
-                  </button>
-                </div>
-              </div>
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      {isModalOpen && (
+        <Modal
+          open
+          onClose={() => setIsModalOpen(false)}
+          title="Nova Transação"
+          footer={<ModalActions
+            onCancel={() => setIsModalOpen(false)}
+            formId="po-new-tx"
+            confirmLabel="Salvar Transação"
+            extra={!newTx.receiptUrl && (
+              <button type="button" className="sh-btn sh-btn-secondary" onClick={() => { setIsModalOpen(false); setIsScannerOpen(true); }}>
+                <Sparkles size={16} /> Digitalizar com IA
+              </button>
+            )}
+          />}
+        >
+              <form id="po-new-tx" onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-500 uppercase">Data</label>
@@ -316,17 +299,9 @@ export default function CashFlowView({
                   </div>
                 )}
 
-                <button 
-                  type="submit"
-                  className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200 mt-4"
-                >
-                  Salvar Transação
-                </button>
               </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+        </Modal>
+      )}
 
       <AnimatePresence>
         {isScannerOpen && (

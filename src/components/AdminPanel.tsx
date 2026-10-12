@@ -6,6 +6,7 @@ import { cn } from '../lib/utils';
 import { Plus, Trash2, Users, Shield, X, Check, Globe, LayoutGrid, Map, Key, Edit2, Save, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import EntityLinksPanel from './EntityLinksPanel';
+import { Modal, ModalActions } from '../kit';
 
 interface AdminPanelProps {
   onToast?: (toast: { message: string, type: 'success' | 'error' | 'info' }) => void;
@@ -1019,15 +1020,14 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {editingSector && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-display font-bold">Editar Setor</h3>
-                <button onClick={() => setEditingSector(null)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
-              </div>
-              <form onSubmit={handleUpdateSector} className="space-y-4">
+      {editingSector && (
+        <Modal
+          open
+          onClose={() => setEditingSector(null)}
+          title="Editar Setor"
+          footer={<ModalActions onCancel={() => setEditingSector(null)} formId="po-edit-sector" confirmLabel="Salvar Alterações" />}
+        >
+              <form id="po-edit-sector" onSubmit={handleUpdateSector} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Nome do Setor</label>
                   <input 
@@ -1052,28 +1052,19 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
                     ))}
                   </select>
                 </div>
-                <button type="submit" className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors mt-4 flex items-center justify-center gap-2">
-                  <Save size={20} /> Salvar Alterações
-                </button>
               </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+        </Modal>
+      )}
 
-      <AnimatePresence>
-        {selectedUser && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h3 className="text-xl font-display font-bold">Gerenciar Acessos</h3>
-                  <p className="text-xs text-slate-500">{selectedUser.email}</p>
-                </div>
-                <button onClick={() => setSelectedUser(null)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
-              </div>
-              
-              <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+      {selectedUser && (
+        <Modal
+          open
+          onClose={() => setSelectedUser(null)}
+          title="Gerenciar Acessos"
+          footer={<button type="button" className="sh-btn sh-btn-primary" onClick={() => setSelectedUser(null)}>Concluído</button>}
+        >
+              <p className="text-xs text-slate-500 mb-4 -mt-1">{selectedUser.email}</p>
+              <div className="space-y-6">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Papel do Usuário</label>
                   <select 
@@ -1162,11 +1153,8 @@ export default function AdminPanel({ onToast }: AdminPanelProps) {
                 </div>
               )}
 
-              <button onClick={() => setSelectedUser(null)} className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold mt-4 hover:bg-slate-800 transition-colors">Concluído</button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+        </Modal>
+      )}
     </div>
   );
 }

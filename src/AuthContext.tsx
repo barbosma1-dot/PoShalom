@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from '
 import { supabase, isConfigured } from './lib/supabase';
 import { UserProfile, UserRole } from './types';
 import { User } from '@supabase/supabase-js';
+import { getGoogleData, isPlaceholderName } from './googleProfile';
 import { Loader2 } from 'lucide-react';
 
 interface AuthContextType {
@@ -210,14 +211,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Perfil não encontrado. Vamos tentar criar um básico se tivermos os dados do usuário.
         if (userRef.current) {
           const email = userRef.current.email || '';
-          const name = userRef.current.user_metadata?.full_name || email.split('@')[0];
+          const g = getGoogleData(userRef.current);
+          const name = g.name || userRef.current.user_metadata?.full_name || email.split('@')[0];
 
           const { data: newData, error: createError } = await supabase
             .from('profiles')
             .upsert({
               id: userId,
               email,
-              display_name: name
+              display_name: name,
+              ...(g.photo ? { photo_url: g.photo } : {})
             })
             .select()
             .single();
@@ -240,6 +243,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
         setIsAuthReady(true);
       } else if (data) {
+        // Perfil existente + login Google: preenche SOMENTE o que estiver vazio (nunca sobrescreve)
+        try {
+          const g = getGoogleData(userRef.current);
+          if (g.hasGoogle) {
+            const patch: Record<string, string> = {};
+            if (g.photo && !String(data.photo_url || '').trim()) patch.photo_url = g.photo;
+            if (g.name && isPlaceholderName(data.display_name, data.email)) patch.display_name = g.name;
+            if (Object.keys(patch).length) {
+              const { error: gErr } = await supabase.from('profiles').update(patch).eq('id', userId);
+              if (!gErr) Object.assign(data, patch);
+            }
+          }
+        } catch (e) {
+          console.error('Não foi possível preencher o perfil com os dados do Google:', e);
+        }
         const mappedProfile: UserProfile = {
           uid: data.id,
           email: data.email,

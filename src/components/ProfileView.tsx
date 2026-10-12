@@ -3,6 +3,7 @@ import { Building2, Camera, Loader2, Mail, Save, Shield, User } from 'lucide-rea
 import { motion } from 'motion/react';
 import { useAuth } from '../AuthContext';
 import { supabase } from '../lib/supabase';
+import { getGoogleData } from '../googleProfile';
 
 type Feedback = { type: 'success' | 'error'; message: string } | null;
 
@@ -26,6 +27,25 @@ export default function ProfileView() {
     setDisplayName(profile?.displayName ?? '');
     setPhotoURL(profile?.photoURL ?? '');
   }, [profile?.displayName, profile?.photoURL]);
+
+  const google = getGoogleData(user);
+  const handleUseGoogle = async () => {
+    if (!user || !profile) return;
+    setIsSaving(true);
+    setFeedback(null);
+    const patch: Record<string, string> = {};
+    if (google.name) patch.display_name = google.name;
+    if (google.photo) patch.photo_url = google.photo;
+    const { error } = await supabase.from('profiles').update(patch).eq('id', user.id);
+    setIsSaving(false);
+    if (error) {
+      setFeedback({ type: 'error', message: 'Não foi possível usar os dados do Google agora.' });
+      return;
+    }
+    if (google.name) setDisplayName(google.name);
+    if (google.photo) setPhotoURL(google.photo);
+    setFeedback({ type: 'success', message: 'Nome e foto atualizados com os da sua conta Google.' });
+  };
 
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -122,6 +142,17 @@ export default function ProfileView() {
               <div className="rounded-2xl bg-slate-100 px-4 py-3 font-medium text-slate-600">{roleLabels[profile?.role ?? 'user'] ?? 'Usuário'}</div>
             </div>
           </div>
+
+          {google.hasGoogle && (google.name || google.photo) && (
+            <button
+              type="button"
+              onClick={handleUseGoogle}
+              disabled={isSaving}
+              className="sh-btn sh-btn-secondary sh-btn-block"
+            >
+              Usar nome e foto da minha conta Google
+            </button>
+          )}
 
           {feedback && (
             <div className={`rounded-2xl px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`} role="status">

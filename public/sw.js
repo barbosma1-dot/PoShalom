@@ -1,7 +1,7 @@
 // PO Shalom — service worker v3
 // Corrige o cache preso: o v1/v2 respondiam sempre do cache (caches.match procura em TODOS os caches),
 // então o navegador nunca via o app novo. Agora: HTML sempre da rede; só /assets/ (arquivos com hash) usa cache.
-const CACHE_NAME = 'po-shalom-v3';
+const CACHE_NAME = 'po-shalom-v4-google';
 
 self.addEventListener('install', () => self.skipWaiting());
 

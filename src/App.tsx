@@ -1,3 +1,4 @@
+import { ThemeToggle, GoogleLogin } from './kit';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import ProfileView from './components/ProfileView';
 import { 
@@ -1038,6 +1039,15 @@ export default function App() {
               )}
             </button>
           </form>
+          <div className="mt-6 space-y-3">
+            <div className="flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" />
+              ou
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+            <GoogleLogin supabase={supabase as any} onError={setAuthError} />
+            <p className="text-center text-xs text-slate-500">Use o mesmo e-mail do seu cadastro.</p>
+          </div>
 
           <div className="mt-8 pt-6 border-t border-slate-50 text-center">
             <button 
@@ -1204,6 +1214,7 @@ export default function App() {
               <span>Exportar Tudo (Excel)</span>
             </button>
             
+            <div className="px-4 py-2"><ThemeToggle compact /></div>
             <div className="h-px bg-slate-100 my-2" />
             
             <button 

@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@import "./kit/shalom-kit.css";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -56,3 +57,7 @@ body {
     background-color: #f8fafc !important;
   }
 }
+
+/* Identidade do app para o kit de padronização (cores próprias de cada app) */
+:root { --sh-primary: #066233; --sh-on-primary: #ffffff; }
+:root[data-theme="dark"] { --sh-primary: #138a52; --sh-on-primary: #ffffff; }

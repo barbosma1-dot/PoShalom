@@ -1,4 +1,5 @@
-// POST /api/integrations/wop-sync[?force=1|?full=1|?dry=1] — T5b: o PO passa a receber usuários, nível e área do Wop (hub).
+// POST /api/integrations/wop-sync[?force=1|?full=1|?dry=1] — o PO recebe do Wop (hub) usuários, nível, área e o catálogo (regional, missão, setor).
+// O Wop é o dono do catálogo: o banco do PO liga e cria regional/missão/setor a partir do feed (catalog_changed no retorno).
 // Variáveis de ambiente (Cloudflare Pages do PO; segredos nunca no front):
 //   WOP_SUPABASE_URL, WOP_SUPABASE_ANON_KEY, WOP_SYNC_KEY (chave do app "po" emitida no Wop com hub_issue_key),
 //   SUPABASE_SERVICE_ROLE_KEY (já usada pelo SSO do PO), VITE_SUPABASE_URL/SUPABASE_URL e VITE_SUPABASE_ANON_KEY/SUPABASE_ANON_KEY.
@@ -120,7 +121,7 @@ export const onRequestPost = async (context: any) => {
 
     let mode = "changes";
     let cursor = Number(claim.cursor) || 0;
-    const totals = { pages: 0, events: 0, users_changed: 0, errors: 0 };
+    const totals = { pages: 0, events: 0, users_changed: 0, catalog_changed: 0, errors: 0 };
     let failure: string | null = null;
 
     const runSnapshot = async () => {
@@ -128,6 +129,7 @@ export const onRequestPost = async (context: any) => {
       const snap = await wopRpc(env, "wop_po_snapshot_full", {});
       const applied = await service("po_wop_apply_snapshot", { p_snap: snap });
       totals.users_changed += applied?.users_changed ?? 0;
+      totals.catalog_changed += applied?.catalog_changed ?? 0;
       totals.errors += applied?.errors ?? 0;
       cursor = Number(snap?.cursor) || cursor;
     };
@@ -144,6 +146,7 @@ export const onRequestPost = async (context: any) => {
           totals.events += d.events.length;
           const applied = await service("po_wop_apply_events", { p_events: d.events, p_next_cursor: Number(d.next_cursor) });
           totals.users_changed += applied?.users_changed ?? 0;
+          totals.catalog_changed += applied?.catalog_changed ?? 0;
           if ((applied?.errors ?? 0) > 0) { totals.errors += applied.errors; break; } // cursor não avançou
           cursor = Number(d.next_cursor) || cursor;
           if (!d.has_more) break;
